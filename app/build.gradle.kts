@@ -5,7 +5,20 @@ plugins {
 }
 
 android {
-    // Certificado estable: no sustituirlo, permite actualizar APK sin desinstalar.
+    
+    signingConfigs {
+        create("masterRelease") {
+            val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+                storeType = "PKCS12"
+            }
+        }
+    }
+// Certificado estable: no sustituirlo, permite actualizar APK sin desinstalar.
     signingConfigs {
         getByName("debug") {
             storeFile = file("debug.keystore")
@@ -25,6 +38,7 @@ android {
     }
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("masterRelease")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
