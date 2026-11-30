@@ -18,16 +18,7 @@ android {
             }
         }
     }
-// Certificado estable: no sustituirlo, permite actualizar APK sin desinstalar.
-    signingConfigs {
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-        }
-    }
-    namespace = "es.rubenseglop.escanerpdf"
+namespace = "es.rubenseglop.escanerpdf"
     compileSdk = 36
     defaultConfig {
         applicationId = "es.rubenseglop.escanerpdf"
