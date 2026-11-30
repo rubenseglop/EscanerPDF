@@ -81,7 +81,7 @@ private fun EscanerPdfApp() {
     var updateBusy by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        updatePrompt = try { AppUpdateManager.check(BuildConfig.VERSION_NAME) } catch (_: Exception) { null }
+        updatePrompt = try { AppUpdateManager.check("1.1.1") } catch (_: Exception) { null }
     }
 
     val scannerOptions = remember {
@@ -323,6 +323,36 @@ private fun EscanerPdfApp() {
     if (previewTarget != null) {
         PdfPreviewDialog(file = previewTarget!!, onDismiss = { previewTarget = null }, onShare = { sharePdf(context, it) }, onPrint = { printPdf(context, it) })
     }
+    updatePrompt?.let { available ->
+        AlertDialog(
+            onDismissRequest = { updatePrompt = null },
+            title = { Text("Nueva versión disponible") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Escáner PDF ${available.version} ya está disponible.")
+                    if (available.notes.isNotBlank()) Text(available.notes.take(700), style = MaterialTheme.typography.bodySmall)
+                    Text("La descarga no se instalará sin tu confirmación en Android.", style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !updateBusy, onClick = {
+                    scope.launch {
+                        updateBusy = true
+                        try {
+                            AppUpdateManager.downloadAndInstall(activity, available.apkUrl)
+                            updatePrompt = null
+                        } catch (error: Exception) {
+                            message = error.localizedMessage ?: "No se pudo iniciar la actualización."
+                            updatePrompt = null
+                        } finally { updateBusy = false }
+                    }
+                }) { Text(if (updateBusy) "Descargando…" else "Actualizar") }
+            },
+            dismissButton = { TextButton(onClick = { updatePrompt = null }) { Text("Más tarde") } }
+        )
+    }
+
+
 }
 
 @Composable
@@ -424,34 +454,6 @@ private fun PdfPreviewDialog(file: File, onDismiss: () -> Unit, onShare: (File) 
             }
         }
     )
-    updatePrompt?.let { available ->
-        AlertDialog(
-            onDismissRequest = { updatePrompt = null },
-            title = { Text("Nueva versión disponible") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Escáner PDF ${available.version} ya está disponible.")
-                    if (available.notes.isNotBlank()) Text(available.notes.take(700), style = MaterialTheme.typography.bodySmall)
-                    Text("La descarga no se instalará sin tu confirmación en Android.", style = MaterialTheme.typography.bodySmall)
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = !updateBusy, onClick = {
-                    scope.launch {
-                        updateBusy = true
-                        try {
-                            AppUpdateManager.downloadAndInstall(activity, available.apkUrl)
-                            updatePrompt = null
-                        } catch (error: Exception) {
-                            message = error.localizedMessage ?: "No se pudo iniciar la actualización."
-                            updatePrompt = null
-                        } finally { updateBusy = false }
-                    }
-                }) { Text(if (updateBusy) "Descargando…" else "Actualizar") }
-            },
-            dismissButton = { TextButton(onClick = { updatePrompt = null }) { Text("Más tarde") } }
-        )
-    }
 
 }
 
