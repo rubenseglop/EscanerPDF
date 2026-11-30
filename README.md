@@ -1,40 +1,38 @@
 # Escáner PDF
 
-Aplicación Android gratuita y sin publicidad para digitalizar documentos y gestionarlos en PDF. Los documentos permanecen en el dispositivo.
+Aplicación Android gratuita y sin publicidad para digitalizar documentos, convertirlos en PDF y localizar su contenido mediante OCR. Los documentos se procesan y almacenan en el dispositivo.
 
 ## Funciones
-
-- Escaneo multipágina (hasta 50 páginas por documento) con detección de bordes, corrección de perspectiva, rotación y filtros mediante Google ML Kit Document Scanner.
-- Importación de imágenes desde la galería.
-- Historial local de documentos PDF.
-- Vista previa integrada con navegación por páginas.
-- Renombrar, eliminar, compartir e imprimir (mediante una aplicación compatible con PDF).
-- OCR en español y otros idiomas latinos mediante ML Kit: reconoce el texto de todas las páginas y lo guarda junto al PDF.
-- Búsqueda por nombre o por el texto reconocido de los documentos.
-- OCR manual o automático después de cada escaneo.
-- Tema claro/oscuro.
-- Sin cuentas, anuncios ni servidores propios.
+- Escaneo multipágina con detección de bordes y corrección de perspectiva.
+- Rotación, filtros e importación de imágenes desde la galería.
+- Creación, organización y vista previa de documentos PDF.
+- Renombrar, eliminar, compartir e imprimir documentos.
+- OCR para reconocer texto y permitir búsquedas por contenido.
+- Tema claro y oscuro.
 
 ## Requisitos
+- Android 10 (API 29) o posterior.
+- Algunas funciones utilizan componentes de Google ML Kit/Google Play Services.
 
-- Android 10 (API 29) o superior.
-- Google Play Services actualizado. El escáner y los modelos de ML Kit pueden descargar componentes la primera vez que se utilizan.
+## Privacidad
+Los documentos y datos OCR se guardan en el almacenamiento privado de la aplicación. No se necesita cuenta ni servidor propio. Al desinstalar, Android elimina los datos locales; exporta los documentos que quieras conservar.
 
-## Tecnología
+## Descargar
+Versión estable: **1.1.2**. [Descargar desde GitHub Releases](https://github.com/rubenseglop/EscanerPDF/releases).
 
-- Kotlin y Jetpack Compose.
-- Google ML Kit Document Scanner.
-- Google ML Kit Text Recognition.
-- Android PdfRenderer y FileProvider.
+## Actualizaciones
+La aplicación comprueba GitHub Releases al abrirse. Si hay una versión posterior, permite descargar el APK y abrir el instalador de Android. La instalación siempre requiere confirmación del usuario.
 
-## Datos y privacidad
+Los cambios en main activan GitHub Actions para compilar y publicar la APK firmada. Incrementa versionCode y versionName en app/build.gradle.kts para cada lanzamiento.
 
-Los PDF y los archivos de texto generados por OCR se guardan en el almacenamiento privado de la aplicación. Al desinstalar la aplicación, Android elimina esos datos. Comparte o exporta los documentos que quieras conservar fuera de la aplicación.
+## Firma de publicación
+Las nueve aplicaciones Android utilizan el mismo certificado de publicación estable. La clave privada no se guarda en el repositorio: GitHub Actions la recibe mediante los secretos SIGNING_KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS y KEY_PASSWORD. No publiques estos valores ni el keystore. Conserva una copia privada de seguridad de la clave maestra; cambiarla impediría actualizar las instalaciones actuales.
 
-## Compilación
+## Compilar
+Con JDK 17, Android SDK y Gradle:
 
-El proyecto utiliza Gradle y GitHub Actions. Cada versión debe incrementar `versionCode` y actualizar `versionName`. Se conserva el keystore estable del proyecto para permitir instalar las actualizaciones sobre la versión anterior.
+~~~bash
+gradle :app:assembleDebug
+~~~
 
-## Licencia
-
-MIT.
+APK de depuración: app/build/outputs/apk/debug/app-debug.apk.
