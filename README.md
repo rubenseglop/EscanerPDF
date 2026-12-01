@@ -18,7 +18,7 @@ Aplicación Android gratuita y sin publicidad para digitalizar documentos, conve
 Los documentos y datos OCR se guardan en el almacenamiento privado de la aplicación. No se necesita cuenta ni servidor propio. Al desinstalar, Android elimina los datos locales; exporta los documentos que quieras conservar.
 
 ## Descargar
-Versión estable: **1.1.2**. [Descargar desde GitHub Releases](https://github.com/rubenseglop/EscanerPDF/releases).
+Versión estable: **1.1.3**. [Descargar desde GitHub Releases](https://github.com/rubenseglop/EscanerPDF/releases).
 
 ## Actualizaciones
 La aplicación comprueba GitHub Releases al abrirse. Si hay una versión posterior, permite descargar el APK y abrir el instalador de Android. La instalación siempre requiere confirmación del usuario.
