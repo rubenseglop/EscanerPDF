@@ -6,6 +6,7 @@ Aplicación Android gratuita y sin publicidad para digitalizar documentos, conve
 - Escaneo multipágina con detección de bordes y corrección de perspectiva.
 - Rotación, filtros e importación de imágenes desde la galería.
 - Creación, organización y vista previa de documentos PDF.
+- Unión de varios PDF y división de documentos por bloques de páginas, sin modificar los originales.
 - Renombrar, eliminar, compartir e imprimir documentos.
 - OCR para reconocer texto y permitir búsquedas por contenido.
 - Tema claro y oscuro.
@@ -18,7 +19,7 @@ Aplicación Android gratuita y sin publicidad para digitalizar documentos, conve
 Los documentos y datos OCR se guardan en el almacenamiento privado de la aplicación. No se necesita cuenta ni servidor propio. Al desinstalar, Android elimina los datos locales; exporta los documentos que quieras conservar.
 
 ## Descargar
-Versión estable: **1.1.3**. [Descargar desde GitHub Releases](https://github.com/rubenseglop/EscanerPDF/releases).
+Versión estable: **1.2.0**. [Descargar desde GitHub Releases](https://github.com/rubenseglop/EscanerPDF/releases).
 
 ## Actualizaciones
 La aplicación comprueba GitHub Releases al abrirse. Si hay una versión posterior, permite descargar el APK y abrir el instalador de Android. La instalación siempre requiere confirmación del usuario.
