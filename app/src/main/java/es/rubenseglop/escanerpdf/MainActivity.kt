@@ -84,6 +84,9 @@ private fun EscanerPdfApp() {
     var showPdfTools by remember { mutableStateOf(false) }
     var updatePrompt by remember { mutableStateOf<AppUpdateInfo?>(null) }
     var updateBusy by remember { mutableStateOf(false) }
+    var updateProgress by remember { mutableFloatStateOf(0f) }
+    var updateDownloaded by remember { mutableLongStateOf(0L) }
+    var updateTotal by remember { mutableLongStateOf(-1L) }
 
     LaunchedEffect(Unit) {
         updatePrompt = try { AppUpdateManager.check(BuildConfig.VERSION_NAME) } catch (_: Exception) { null }
@@ -355,6 +358,15 @@ private fun EscanerPdfApp() {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Escáner PDF ${available.version} ya está disponible.")
+                    if (updateBusy) {
+                        if (updateTotal > 0) {
+                            LinearProgressIndicator(progress = updateProgress / 100f, modifier = Modifier.fillMaxWidth())
+                            Text("${updateProgress.toInt()} % · ${"%.1f".format(updateDownloaded / 1048576f)} / ${"%.1f".format(updateTotal / 1048576f)} MB", style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                            Text("Descargando APK…", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                     if (available.notes.isNotBlank()) Text(available.notes.take(700), style = MaterialTheme.typography.bodySmall)
                     Text("La descarga no se instalará sin tu confirmación en Android.", style = MaterialTheme.typography.bodySmall)
                 }
