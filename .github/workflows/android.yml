@@ -46,13 +46,17 @@ jobs:
         id: version
         shell: bash
         run: |
+          APP_NAME="$(sed -nE 's/^[[:space:]]*rootProject\.name = "([^"]+)".*/\1/p' settings.gradle.kts | head -n 1)"
           VERSION_NAME="$(sed -nE 's/^[[:space:]]*versionName = "([^"]+)".*/\1/p' app/build.gradle.kts | head -n 1)"
-          if [ -z "$VERSION_NAME" ]; then
-            echo "Could not read versionName from app/build.gradle.kts"
+          if [ -z "$APP_NAME" ] || [ -z "$VERSION_NAME" ]; then
+            echo "Could not read app name or version from Gradle files"
             exit 1
           fi
+          APK_NAME="app-${APP_NAME}-${VERSION_NAME}.apk"
+          echo "app_name=$APP_NAME" >> "$GITHUB_OUTPUT"
           echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Build debug APK for pull requests
         if: github.event_name == 'pull_request'
@@ -84,20 +88,25 @@ jobs:
         if: github.event_name != 'pull_request'
         run: gradle assembleRelease --no-daemon
 
-      - name: Verify APK signature and output
+      - name: Name and verify signed APK
         if: github.event_name != 'pull_request'
+        env:
+          APK_NAME: ${{ steps.version.outputs.apk_name }}
         run: |
-          test -s app/build/outputs/apk/release/app-release.apk
+          SOURCE_APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$SOURCE_APK"
+          cp "$SOURCE_APK" "$APK_NAME"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          "$APKSIGNER" verify --print-certs app/build/outputs/apk/release/app-release.apk
+          "$APKSIGNER" verify --print-certs "$APK_NAME"
+          echo "Release APK: $APK_NAME"
 
       - name: Upload signed APK artifact
         continue-on-error: true
         if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: EscanerPDF-${{ steps.version.outputs.name }}-signed
-          path: app/build/outputs/apk/release/app-release.apk
+          name: ${{ steps.version.outputs.app_name }}-${{ steps.version.outputs.name }}-signed
+          path: ${{ steps.version.outputs.apk_name }}
           if-no-files-found: error
           retention-days: 30
 
@@ -107,8 +116,8 @@ jobs:
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
-          name: EscanerPDF v${{ steps.version.outputs.name }}
-          files: app/build/outputs/apk/release/app-release.apk
+          name: ${{ steps.version.outputs.app_name }} v${{ steps.version.outputs.name }}
+          files: ${{ steps.version.outputs.apk_name }}
           generate_release_notes: true
           overwrite_files: true
           fail_on_unmatched_files: true
