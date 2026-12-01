@@ -376,7 +376,13 @@ private fun EscanerPdfApp() {
                     scope.launch {
                         updateBusy = true
                         try {
-                            AppUpdateManager.downloadAndInstall(activity, available.apkUrl)
+                            AppUpdateManager.downloadAndInstall(activity, available.apkUrl) { downloaded, total ->
+                                scope.launch {
+                                    updateDownloaded = downloaded
+                                    updateTotal = total
+                                    if (total > 0) updateProgress = downloaded.toFloat() / total * 100f
+                                }
+                            }
                             updatePrompt = null
                         } catch (error: Exception) {
                             message = error.localizedMessage ?: "No se pudo iniciar la actualización."
