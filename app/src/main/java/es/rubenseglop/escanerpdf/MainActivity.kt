@@ -77,6 +77,7 @@ private fun EscanerPdfApp() {
     var autoOcr by remember { mutableStateOf(prefs.getBoolean("auto_ocr", false)) }
     var settingsOpen by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var showPdfTools by remember { mutableStateOf(false) }
     var updatePrompt by remember { mutableStateOf<AppUpdateInfo?>(null) }
     var updateBusy by remember { mutableStateOf(false) }
 
@@ -162,6 +163,14 @@ private fun EscanerPdfApp() {
                             Text("Escanea varias páginas, corrige bordes y aplica filtros.", style = MaterialTheme.typography.bodySmall)
                         }
                     }
+                }
+                FilledTonalButton(
+                    onClick = { showPdfTools = true },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.Build, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Herramientas PDF · Unir y dividir")
                 }
                 if (message != null) {
                     Text(message!!, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall)
@@ -306,6 +315,17 @@ private fun EscanerPdfApp() {
                 }
             },
             confirmButton = { TextButton(onClick = { showSettings = false }) { Text("Listo") } }
+        )
+    }
+
+    if (showPdfTools) {
+        PdfToolsDialog(
+            onDismiss = { showPdfTools = false },
+            onSaved = { resultMessage ->
+                refreshDocuments(context.filesDir) { documents = it }
+                message = resultMessage
+                showPdfTools = false
+            }
         )
     }
 
