@@ -24,8 +24,8 @@ namespace = "es.rubenseglop.escanerpdf"
         applicationId = "es.rubenseglop.escanerpdf"
         minSdk = 29
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.2.1"
+        versionCode = 8
+        versionName = "1.2.2"
     }
     buildTypes {
         release {
