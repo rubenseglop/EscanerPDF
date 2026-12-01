@@ -453,9 +453,9 @@ private fun PdfPreviewDialog(file: File, onDismiss: () -> Unit, onShare: (File) 
     var pageCount by remember(file) { mutableIntStateOf(0) }
     var bitmap by remember(file, page) { mutableStateOf<Bitmap?>(null) }
     var error by remember(file) { mutableStateOf<String?>(null) }
-    var zoom by remember(file, page) { mutableFloatStateOf(1f) }
-    var offsetX by remember(file, page) { mutableFloatStateOf(0f) }
-    var offsetY by remember(file, page) { mutableFloatStateOf(0f) }
+    var zoom by remember(file) { mutableFloatStateOf(1f) }
+    var offsetX by remember(file) { mutableFloatStateOf(0f) }
+    var offsetY by remember(file) { mutableFloatStateOf(0f) }
 
     LaunchedEffect(file, page) {
         bitmap = null
@@ -491,7 +491,7 @@ private fun PdfPreviewDialog(file: File, onDismiss: () -> Unit, onShare: (File) 
                         .clipToBounds()
                         .pointerInput(page) {
                             detectTransformGestures { _, pan, gestureZoom, _ ->
-                                zoom = (zoom * gestureZoom).coerceIn(1f, 5f)
+                                zoom = (zoom * gestureZoom).coerceIn(1f, 10f)
                                 if (zoom <= 1f) {
                                     zoom = 1f
                                     offsetX = 0f
@@ -529,7 +529,7 @@ private fun PdfPreviewDialog(file: File, onDismiss: () -> Unit, onShare: (File) 
                         Icon(Icons.Default.ZoomOut, "Alejar")
                     }
                     Text("${(zoom * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
-                    IconButton(onClick = { zoom = (zoom * 1.25f).coerceAtMost(5f) }, enabled = zoom < 5f) {
+                    IconButton(onClick = { zoom = (zoom * 1.25f).coerceAtMost(10f) }, enabled = zoom < 10f) {
                         Icon(Icons.Default.ZoomIn, "Acercar")
                     }
                     IconButton(onClick = { zoom = 1f; offsetX = 0f; offsetY = 0f }, enabled = zoom != 1f || offsetX != 0f || offsetY != 0f) {
