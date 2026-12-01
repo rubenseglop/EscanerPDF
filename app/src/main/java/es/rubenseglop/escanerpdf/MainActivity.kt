@@ -16,6 +16,7 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -28,6 +29,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -110,6 +114,7 @@ private fun EscanerPdfApp() {
                     } ?: error("No se pudo leer el PDF")
                     refreshDocuments(context.filesDir) { documents = it }
                     message = "PDF guardado correctamente"
+                    previewTarget = destination
                     if (autoOcr) runOcr(destination, context, scope, { busyFile = it }, { busyFile = null }) { message = it }
                 } catch (e: Exception) {
                     message = "Error al guardar: ${e.localizedMessage}"
@@ -430,7 +435,13 @@ private fun PdfPreviewDialog(file: File, onDismiss: () -> Unit, onShare: (File) 
     var pageCount by remember(file) { mutableIntStateOf(0) }
     var bitmap by remember(file, page) { mutableStateOf<Bitmap?>(null) }
     var error by remember(file) { mutableStateOf<String?>(null) }
+    var zoom by remember(file, page) { mutableFloatStateOf(1f) }
+    var offsetX by remember(file, page) { mutableFloatStateOf(0f) }
+    var offsetY by remember(file, page) { mutableFloatStateOf(0f) }
+
     LaunchedEffect(file, page) {
+        bitmap = null
+        error = null
         withContext(Dispatchers.IO) {
             try {
                 val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
@@ -438,7 +449,7 @@ private fun PdfPreviewDialog(file: File, onDismiss: () -> Unit, onShare: (File) 
                     pageCount = renderer.pageCount
                     if (page < renderer.pageCount) {
                         renderer.openPage(page).use { pdfPage ->
-                            val scale = (1200f / pdfPage.width).coerceAtMost(2.5f)
+                            val scale = (1600f / pdfPage.width).coerceAtMost(3f)
                             val bmp = Bitmap.createBitmap((pdfPage.width * scale).toInt(), (pdfPage.height * scale).toInt(), Bitmap.Config.ARGB_8888)
                             bmp.eraseColor(android.graphics.Color.WHITE)
                             pdfPage.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
@@ -449,21 +460,69 @@ private fun PdfPreviewDialog(file: File, onDismiss: () -> Unit, onShare: (File) 
             } catch (e: Exception) { error = e.localizedMessage ?: "No se pudo abrir el PDF" }
         }
     }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(file.nameWithoutExtension, maxLines = 1) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (bitmap != null) {
-                    Image(bitmap!!.asImageBitmap(), contentDescription = "Página ${page + 1}", modifier = Modifier.fillMaxWidth().heightIn(max = 430.dp))
-                } else if (error != null) Text(error!!)
-                else CircularProgressIndicator()
-                Spacer(Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 260.dp, max = 430.dp)
+                        .clipToBounds()
+                        .pointerInput(page) {
+                            detectTransformGestures { _, pan, gestureZoom, _ ->
+                                zoom = (zoom * gestureZoom).coerceIn(1f, 5f)
+                                if (zoom <= 1f) {
+                                    zoom = 1f
+                                    offsetX = 0f
+                                    offsetY = 0f
+                                } else {
+                                    offsetX += pan.x
+                                    offsetY += pan.y
+                                }
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (bitmap != null) {
+                        Image(
+                            bitmap!!.asImageBitmap(),
+                            contentDescription = "Página ${page + 1}",
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    scaleX = zoom
+                                    scaleY = zoom
+                                    translationX = offsetX
+                                    translationY = offsetY
+                                }
+                        )
+                    } else if (error != null) {
+                        Text(error!!)
+                    } else {
+                        CircularProgressIndicator()
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = { zoom = (zoom / 1.25f).coerceAtLeast(1f); if (zoom == 1f) { offsetX = 0f; offsetY = 0f } }, enabled = zoom > 1f) {
+                        Icon(Icons.Default.ZoomOut, "Alejar")
+                    }
+                    Text("${(zoom * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+                    IconButton(onClick = { zoom = (zoom * 1.25f).coerceAtMost(5f) }, enabled = zoom < 5f) {
+                        Icon(Icons.Default.ZoomIn, "Acercar")
+                    }
+                    IconButton(onClick = { zoom = 1f; offsetX = 0f; offsetY = 0f }, enabled = zoom != 1f || offsetX != 0f || offsetY != 0f) {
+                        Icon(Icons.Default.CenterFocusStrong, "Restablecer zoom")
+                    }
+                    Spacer(Modifier.weight(1f))
                     IconButton(onClick = { if (page > 0) page-- }, enabled = page > 0) { Icon(Icons.Default.ChevronLeft, "Anterior") }
-                    Text(if (pageCount > 0) "Página ${page + 1} de $pageCount" else "Cargando…")
+                    Text(if (pageCount > 0) "${page + 1}/$pageCount" else "…", style = MaterialTheme.typography.labelMedium)
                     IconButton(onClick = { if (page < pageCount - 1) page++ }, enabled = page < pageCount - 1) { Icon(Icons.Default.ChevronRight, "Siguiente") }
                 }
+                Text("Pellizca para ampliar y arrastra para moverte por la página.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         confirmButton = {
@@ -474,7 +533,6 @@ private fun PdfPreviewDialog(file: File, onDismiss: () -> Unit, onShare: (File) 
             }
         }
     )
-
 }
 
 private fun runOcr(file: File, context: Context, scope: kotlinx.coroutines.CoroutineScope, onBusy: (String) -> Unit, onDone: () -> Unit, onMessage: (String) -> Unit) {
