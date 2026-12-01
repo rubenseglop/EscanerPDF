@@ -81,7 +81,7 @@ private fun EscanerPdfApp() {
     var updateBusy by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        updatePrompt = try { AppUpdateManager.check("1.1.1") } catch (_: Exception) { null }
+        updatePrompt = try { AppUpdateManager.check(BuildConfig.VERSION_NAME) } catch (_: Exception) { null }
     }
 
     val scannerOptions = remember {
