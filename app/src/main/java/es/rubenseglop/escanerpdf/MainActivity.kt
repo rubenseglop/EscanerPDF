@@ -192,6 +192,23 @@ private fun EscanerPdfApp() {
                     trailingIcon = { if (search.isNotEmpty()) IconButton(onClick = { search = "" }) { Icon(Icons.Default.Close, "Limpiar") } },
                     singleLine = true
                 )
+                val libraryBytes = documents.sumOf { it.length() }
+                val searchableDocuments = documents.count { File(it.parentFile, it.nameWithoutExtension + ".txt").exists() }
+                ElevatedCard(Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Biblioteca inteligente", style = MaterialTheme.typography.titleSmall)
+                            Text(String.format(Locale.getDefault(), "%.1f MB ocupados", libraryBytes / 1048576f),
+                                style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                            Text("$searchableDocuments de ${documents.size} documentos con texto buscable",
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text("${documents.size}", style = MaterialTheme.typography.headlineMedium)
+                            Text("PDF guardados", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Mis documentos", style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.weight(1f))
