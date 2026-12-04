@@ -28,7 +28,11 @@ namespace = "es.rubenseglop.escanerpdf"
         versionName = "1.2.3"
     }
     buildTypes {
-        release {
+        debug {
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = "-beta"
+        }
+release {
             signingConfig = signingConfigs.getByName("masterRelease")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
