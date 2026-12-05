@@ -98,7 +98,9 @@ jobs:
           cp "$SOURCE_APK" "$APK_NAME"
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           "$APKSIGNER" verify --print-certs "$APK_NAME"
+          cp "$APK_NAME" "EscanerPDF-latest.apk"
           echo "Release APK: $APK_NAME"
+          echo "Stable download alias: EscanerPDF-latest.apk"
 
       - name: Upload signed APK artifact
         continue-on-error: true
@@ -117,7 +119,9 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
           name: ${{ steps.version.outputs.app_name }} v${{ steps.version.outputs.name }}
-          files: ${{ steps.version.outputs.apk_name }}
+          files: |
+            ${{ steps.version.outputs.apk_name }}
+            EscanerPDF-latest.apk
           generate_release_notes: true
           overwrite_files: true
           fail_on_unmatched_files: true

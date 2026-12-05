@@ -4,6 +4,10 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.EncodeHintType
+import com.google.zxing.MultiFormatWriter
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Bundle
@@ -81,6 +85,8 @@ private fun EscanerPdfApp() {
     var autoOcr by remember { mutableStateOf(prefs.getBoolean("auto_ocr", false)) }
     var settingsOpen by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var appMenuExpanded by remember { mutableStateOf(false) }
+    var showShareAppDialog by remember { mutableStateOf(false) }
     var showPdfTools by remember { mutableStateOf(false) }
     var updatePrompt by remember { mutableStateOf<AppUpdateInfo?>(null) }
     var updateBusy by remember { mutableStateOf(false) }
@@ -134,6 +140,24 @@ private fun EscanerPdfApp() {
                     actions = {
                         IconButton(onClick = { showSettings = true }) {
                             Icon(Icons.Default.Settings, contentDescription = "Configuración")
+                        }
+                        Box {
+                            IconButton(onClick = { appMenuExpanded = true }) {
+                                Icon(Icons.Default.MoreVert, contentDescription = "Más opciones")
+                            }
+                            DropdownMenu(
+                                expanded = appMenuExpanded,
+                                onDismissRequest = { appMenuExpanded = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Compartir aplicación") },
+                                    leadingIcon = { Icon(Icons.Default.QrCode2, contentDescription = null) },
+                                    onClick = {
+                                        appMenuExpanded = false
+                                        showShareAppDialog = true
+                                    }
+                                )
+                            }
                         }
                     }
                 )
@@ -289,6 +313,49 @@ private fun EscanerPdfApp() {
                 }) { Text("Eliminar", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Cancelar") } }
+        )
+    }
+
+    if (showShareAppDialog) {
+        val downloadUrl = "https://github.com/rubenseglop/EscanerPDF/releases/latest/download/EscanerPDF-latest.apk"
+        val qrBitmap = remember { createQrBitmap(downloadUrl) }
+        AlertDialog(
+            onDismissRequest = { showShareAppDialog = false },
+            title = { Text("Compartir Escáner PDF") },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Image(
+                        bitmap = qrBitmap.asImageBitmap(),
+                        contentDescription = "Código QR para descargar Escáner PDF",
+                        modifier = Modifier.size(230.dp)
+                    )
+                    Text(
+                        "Escanea este código QR para descargar la última versión estable de Escáner PDF.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        "También puedes compartir el enlace directamente.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            },
+            confirmButton = {
+                Row {
+                    TextButton(onClick = {
+                        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, downloadUrl)
+                        }
+                        context.startActivity(Intent.createChooser(sendIntent, "Compartir Escáner PDF"))
+                    }) { Text("Compartir enlace") }
+                    TextButton(onClick = { showShareAppDialog = false }) { Text("Cerrar") }
+                }
+            }
         )
     }
 
@@ -551,6 +618,22 @@ private fun PdfPreviewDialog(file: File, onDismiss: () -> Unit, onShare: (File) 
             }
         }
     )
+}
+
+private fun createQrBitmap(content: String): Bitmap {
+    val hints = mapOf(
+        EncodeHintType.ERROR_CORRECTION to ErrorCorrectionLevel.M,
+        EncodeHintType.MARGIN to 1
+    )
+    val matrix = MultiFormatWriter().encode(content, BarcodeFormat.QR_CODE, 720, 720, hints)
+    val pixels = IntArray(matrix.width * matrix.height) { index ->
+        val x = index % matrix.width
+        val y = index / matrix.width
+        if (matrix.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE
+    }
+    return Bitmap.createBitmap(matrix.width, matrix.height, Bitmap.Config.ARGB_8888).apply {
+        setPixels(pixels, 0, matrix.width, 0, 0, matrix.width, matrix.height)
+    }
 }
 
 private fun runOcr(file: File, context: Context, scope: kotlinx.coroutines.CoroutineScope, onBusy: (String) -> Unit, onDone: () -> Unit, onMessage: (String) -> Unit) {
